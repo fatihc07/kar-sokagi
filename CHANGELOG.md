@@ -1,5 +1,12 @@
 # Değişiklik Günlüğü (CHANGELOG)
 
+## v1.25 — 2026-12-19
+- **Özelleştirilebilir dengesiz hava modu:** Dengesiz hava açıldığında hangi parametrelerin değişeceğini (**Rüzgâr**, **Yağış**, **Sıcaklık**) ayrı ayrı seçebilir, her biri için salınım aralığını (`± km/sa`, `± %`, `± °C`) ve değişim süresini (`5–60 sn`) ayarlayabilirsiniz. Seçimler **Kaydet** ile saklanır.
+- **Sıcaklığa duyarlı kar birikme ve erime fiziği:**
+  - Sıcaklık aralığı `-25 °C … +25 °C` olarak genişletildi.
+  - Soğuk havalarda (`-14 °C` vb.) daha hacimli ve hızlı kar birikimi (`ratioAt` + `coldAcc`), sıcak havalarda (`+3 °C` vs `+20 °C`) doğrusal olmayan çok daha hızlı erime + güneş etkisi eklendi.
+- **Rakım uyumlu canlı ölçümler ve arazi fiziği:** Dağ, orman, göl ve kayak sahnelerinde her yükseklik noktası ve kamera rakımı, canlı sıcaklık (`st.liveT`) + rakım düşüşü (`6,5 °C / 1000 m`) ile hesaplanır; vadide `+3 °C` ile kar erirken zirvede soğuyan havayla birlikte kar birikimi ve ölçümleri anlık olarak ayrışır.
+
 ## v1.24 — 2026-12-19
 - **Ayarları Kaydet / Sıfırla düğmesi:** Ayarlar panelinin üstüne **Kaydet** düğmesi eklendi. Basıldığında tüm hava, bulut, saat, yılbaşı, kulübe, kalite, FPS sınırı, ses seviyesi ayarları ile aktif sahne ve kamera açısı tarayıcıya (`localStorage`) kaydedilir; sayfa yeniden açıldığında kaldığınız yerden devam edilir.
 - Kayıtlı ayar varken **Sıfırla** düğmesi görünür ve tek tıkla varsayılan ayarlara dönülmesini sağlar.

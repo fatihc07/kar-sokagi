@@ -41,7 +41,7 @@ input[type=range]::-moz-range-track{height:6px;border-radius:6px;background:var(
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:#fff;margin-top:-8px;box-shadow:0 2px 8px rgba(0,0,0,.5);border:3px solid var(--th,#8fd0ff)}
 input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:#fff;border:3px solid var(--th,#8fd0ff)}
 input:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-#T{--tr:linear-gradient(90deg,#3b6cff,#74c6ff 60%,#e9f4ff 71.4%,#ffb46b 80%,#ff6a3d)}
+#T{--tr:linear-gradient(90deg,#3b6cff,#74c6ff 38%,#e9f4ff 50%,#ffb46b 66%,#ff6a3d)}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 button{font:inherit;color:var(--ink);background:rgba(255,255,255,.08);border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-height:40px;cursor:pointer;font-weight:600;font-size:14px}
 button:hover{background:rgba(255,255,255,.14)}
@@ -124,13 +124,23 @@ body.walking #c{cursor:crosshair}
   <p class="sub">Üstteki düğmelerle sahne değiştir. Dağda yükseldikçe hava soğur: kar zirvede birikir, vadide erir. Sahneyi sürükleyerek etrafında dön.</p>
   <div class="row"><button id="saveCfg" title="Tüm panel ayarlarını, sahneyi, saati ve kamerayı kaydet">Kaydet</button><button id="resetCfg" style="display:none" title="Kayıtlı ayarları sil ve varsayılana dön">Sıfırla</button></div>
   <h2>Hava</h2>
-  <label class="rg"><span><i id="lT">Hava sıcaklığı</i> <b id="vT"></b></span><input type="range" id="T" min="-25" max="10" step="0.5"></label>
+  <label class="rg"><span><i id="lT">Hava sıcaklığı</i> <b id="vT"></b></span><input type="range" id="T" min="-25" max="25" step="0.5"></label>
   <label class="rg"><span>Yağış yoğunluğu <b id="vI"></b></span><input type="range" id="I" min="0" max="100" step="1"></label>
   <label class="rg"><span>Rüzgâr <b id="vW"></b></span><input type="range" id="W" min="-60" max="60" step="1"></label>
   <label class="rg"><span>Türbülans <b id="vU"></b></span><input type="range" id="U" min="0" max="100" step="1"></label>
-  <label class="sw"><input type="checkbox" id="gu"> Dengesiz hava: rüzgâr ve yağış belli aralıklarla artıp azalsın</label>
-  <label class="rg"><span>Hava kaç saniyede bir değişsin <b id="vGs"></b></span><input type="range" id="Gs" min="5" max="60" step="1"></label>
-  <p class="hint" id="guH"></p>
+  <label class="sw"><input type="checkbox" id="gu"> Dengesiz hava: seçtiklerin belirli aralıkta değişsin</label>
+  <div id="guBox" style="display:none;padding:8px 10px;margin:0 0 10px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.03)">
+   <div class="chips" style="margin-bottom:8px">
+    <label class="sw" style="min-height:30px;gap:6px"><input type="checkbox" id="guW" checked> Rüzgâr</label>
+    <label class="sw" style="min-height:30px;gap:6px"><input type="checkbox" id="guI" checked> Yağış</label>
+    <label class="sw" style="min-height:30px;gap:6px"><input type="checkbox" id="guT"> Sıcaklık</label>
+   </div>
+   <label class="rg" id="guWR"><span>Rüzgâr aralığı <b id="vGuW"></b></span><input type="range" id="GuW" min="5" max="60" step="1"></label>
+   <label class="rg" id="guIR"><span>Yağış aralığı <b id="vGuI"></b></span><input type="range" id="GuI" min="10" max="100" step="5"></label>
+   <label class="rg" id="guTR" style="display:none"><span>Sıcaklık aralığı <b id="vGuT"></b></span><input type="range" id="GuT" min="1" max="15" step="0.5"></label>
+   <label class="rg" style="margin-bottom:4px"><span>Değişim süresi <b id="vGs"></b></span><input type="range" id="Gs" min="5" max="60" step="1"></label>
+   <p class="hint" id="guH" style="margin:4px 0 0"></p>
+  </div>
   <label class="rg"><span>Sis <b id="vF"></b></span><input type="range" id="Fg" min="0" max="100" step="1"></label>
   <label class="rg"><span>Saat <b id="vH"></b></span><input type="range" id="Hr" min="0" max="23.99" step="0.05"></label>
   <h2>Gökyüzü ve bulutlar</h2>
@@ -191,7 +201,7 @@ body.walking #c{cursor:crosshair}
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three';
-const APP_VER='1.24';// keep in step with CHANGELOG.md
+const APP_VER='1.25';// keep in step with CHANGELOG.md
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {Pass,FullScreenQuad} from 'three/addons/postprocessing/Pass.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -349,7 +359,7 @@ const cyl=(rt,rb,h,m,x=0,y=0,z=0,p=ROOT,s=16)=>{const o=new THREE.Mesh(new THREE
 
 /* ---------- state ---------- */
 const P={T:-4,I:.3,wind:12,turb:45,speed:300,salt:false,paused:false,sound:false,lock:true,cloud:'auto',cov:50,rays:true,fog:8,cspd:100};
-const st={t:0,clock:14.5*60,cov:0,sunY:.3,Tcam:-4,gT:-3,oT:-4,wet:.15,I:.55,wind:12,depS:6,depR:3,objD:4,hist:[],histT:0,ui:0,fallOff:0,fallR:0,wx:0,wz:0,
+const st={t:0,clock:14.5*60,cov:0,sunY:.3,liveT:-4,Tcam:-4,gT:-3,oT:-4,wet:.15,I:.55,wind:12,depS:6,depR:3,objD:4,hist:[],histT:0,ui:0,fallOff:0,fallR:0,wx:0,wz:0,
  day:0,night:1,on:1,gust:1,rainF:0,snowCmH:0,size:.012,fall:1,vis:10000,accS:0,meltS:0,roadT:0,WE:0,ratio:10};
 function mkCap(w,d,maxCm,kind,parent,x,y,z,round=.3){const g=new RoundedBoxGeometry(w,1,d,3,Math.min(.49,round));g.translate(0,.5,0);const m=new THREE.Mesh(g,capMat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);const c={m,maxCm,kind,d:Math.min(maxCm,st.objD*.9+Math.random()),va:.85+Math.random()*.3};CAPS.push(c);return c}
 
@@ -870,7 +880,7 @@ function samp(T,x,z,r){const a=[];for(let k=0;k<T.vx.length;k++){const dx=T.vx[k
 const avgS=(T,a)=>{let s=0;for(const k of a)s+=T.snow[k];return a.length?s/a.length:0};
 function terrainScene(o){const s=mkScene(Object.assign({treeAlt:2150,warp:1.5,res:200,seed:1,shadowR:60,camMax:9000},o));
  s.build=()=>{buildTerrain(s);if(s.ring)farRing(s);o.props(s);s.sA=samp(s,...s.pA);s.sB=samp(s,...s.pB)};
- s.update=(dt,dtH,set)=>{const n=s.snow.length,WE=st.WE;for(let k=0;k<n;k++){const Ta=P.T+s.dT[k],Tg=st.gT+s.dT[k],rf=rainFrac(Ta),a=WE*(1-rf)*ratioAt(Ta)/10*stick(Tg)*s.acc[k],m=meltAt(Tg,rf);let v=s.snow[k]+(a-m)*dtH-s.snow[k]*set*(s.piste[k]>.5?1.8:1);s.snow[k]=v<0?0:v>400?400:v}
+ s.update=(dt,dtH,set)=>{const n=s.snow.length,Tb=st.liveT;for(let k=0;k<n;k++){const Ta=Tb+s.dT[k],Tg=st.gT+s.dT[k],rf=rainFrac(Ta),a=snowAt(Ta)*stick(Tg)*s.acc[k],m=meltAt(Tg,rf);let v=s.snow[k]+(a-m)*dtH-s.snow[k]*set*(s.piste[k]>.5?1.8:1);s.snow[k]=v<0?0:v>400?400:v}
   s.snowA.needsUpdate=true;s.depA=avgS(s,s.sA);s.depB=avgS(s,s.sB);o.tick?.(s,dt,dtH,set)};
  s.clear=()=>{s.snow.fill(0);s.snowA.needsUpdate=true;o.clear?.(s)};return s}
 const signTex=(txt,sub)=>ctex(512,256,(g,W,H)=>{g.fillStyle='#5a3a22';g.fillRect(0,0,W,H);g.strokeStyle='#2c1c10';g.lineWidth=14;g.strokeRect(7,7,W-14,H-14);g.fillStyle='#f4e6c8';g.textAlign='center';g.font='800 84px Manrope,sans-serif';g.fillText(txt,W/2,H*.47);g.font='700 54px Manrope,sans-serif';g.fillText(sub,W/2,H*.8)});
@@ -1185,12 +1195,13 @@ const ski=terrainScene({id:'ski',name:'Kayak pisti',h:kH,alt0:1650,ground:1650,r
 /* ---------- physics ---------- */
 const stick=Ts=>clamp((1.5-Ts)/2.5,0,1);
 const rainFrac=T=>clamp((T-.5)/2.5,0,1);
-const ratioAt=T=>T<=-12?20:T<=0?9+(-T)/12*11:Math.max(5,9-T*2);
-const meltAt=(Ts,rf)=>Math.max(0,Ts)*1.6+(rf>0&&Ts>0?st.WE*rf*.35:0)+(Ts>0?.4:0);
-const snowAt=T=>st.WE*(1-rainFrac(T))*ratioAt(T)/10;
-const airAt=(y,base=P.T)=>base-S.lapse*(y+S.alt0-S.refAlt);
+const ratioAt=T=>T<=-20?26:T<=0?9+(-T)/20*17:Math.max(5,9-T*2);
+const coldAcc=T=>1+clamp((-T-2)/14,0,.75);
+const meltAt=(Ts,rf)=>Ts<=0?0:(Ts*1.35+Math.pow(Ts,1.55)*.42+(rf>0?st.WE*rf*.45:0)+.35)*(1+st.day*(1-st.cov*.65)*.45);
+const snowAt=T=>st.WE*(1-rainFrac(T))*ratioAt(T)/10*coldAcc(T);
+const airAt=(y,base=st.liveT)=>base-S.lapse*(y+S.alt0-S.refAlt);
 let lastWin=0;
-street.update=(dt,dtH,set)=>{tlTick(dt);const hr=st.clock/60;st.roadT=st.gT+.6+(P.salt?4.5:0);const rf=rainFrac(P.T),sn=snowAt(P.T);
+street.update=(dt,dtH,set)=>{tlTick(dt);const hr=st.clock/60;st.roadT=st.gT+.6+(P.salt?4.5:0);const rf=rainFrac(st.liveT),sn=snowAt(st.liveT);
  const accR=sn*stick(st.roadT),mR=meltAt(st.roadT,rf),aS=sn*stick(st.gT),mS=meltAt(st.gT,rf);let sS=0,nS=0,sR=0,nR=0;
  for(let k=0;k<GN;k++){const ty=gtype[k],d=depth[k],n=gnoise[k];const a=(ty===0?accR:aS)*(1.25-.5*n)*shel[k],m=ty===0?mR:mS;let v=d+(a-m)*dtH-d*set;v=v<0?0:v>120?120:v;depth[k]=v;if(ty===0){sR+=v;nR++}else if(ty===2&&shel[k]>.9){sS+=v;nS++}}
  const aw=Math.abs(st.wind);if(aw>18&&st.gT<-1&&dtH>0){const f=clamp((aw-18)/30,0,1)*.4*dtH*st.gust,dir=st.wind>0?1:-1;
@@ -1219,31 +1230,55 @@ street.update=(dt,dtH,set)=>{tlTick(dt);const hr=st.clock/60;st.roadT=st.gT+.6+(
   if(w.z<-58||w.z>24){w.active=false;w.g.visible=false;w.next=st.t+5+rnd()*12}}
  if(st.t-lastWin>2.5){lastWin=st.t;const p=hr>=18||hr<1?.6:hr<5?.18:hr<8?.4:.2;const t=emisCv[rnd()*3|0],c=t.userData.cells[rnd()*64|0],want=rnd()<p;if(c.lit!==want){c.lit=want;paintEmis(t,c);facMats.forEach(m=>{if(m.emissiveMap.source===t.source)m.emissiveMap.needsUpdate=true})}}};
 street.clear=()=>{depth.fill(0);st.depS=st.depR=0;gDirty=true};
-// unstable weather: gust/lull phases of 5-10 s; wind and precipitation follow
-const GU={on:false,w:1,i:1,lv:.5,left:0,dur:0,name:'',sec:10};
-function guNext(){let L;do{L=rnd()}while(Math.abs(L-GU.lv)<.38);GU.lv=L;GU.dur=GU.left=GU.sec;
- GU.w=lerp(.12,2.4,L)*(.9+rnd()*.2);GU.i=lerp(.3,1.75,clamp(L+(rnd()-.5)*.3,0,1));
- GU.name=L>.8?'Sert bora':L>.6?'Rüzgâr artıyor':L>.35?'Orta rüzgâr':L>.15?'Rüzgâr diniyor':'Neredeyse sakin'}
-function guTick(dt){if(!GU.on){GU.w=GU.i=1;return}GU.left-=dt;if(GU.left<=0)guNext();
- const h=$('guH');if(h&&(st.t*4|0)!==GU.ui){GU.ui=st.t*4|0;h.textContent=`Şimdi: ${GU.name} · rüzgâr ${Math.round(Math.abs(st.wind*st.gust))} km/sa · ${Math.ceil(GU.left)} sn sonra değişecek`}}
-{$('gu').onchange=e=>{GU.on=e.target.checked;GU.left=0;if(!GU.on)$('guH').textContent=''}
+// unstable weather: user picks which parameters (wind, precip, temp) vary within chosen ranges every GU.sec
+const GU={on:false,onW:true,onI:true,onT:false,wRng:20,iRng:40,tRng:5,dw:0,di:0,dT:0,lv:.5,left:0,dur:0,name:'',sec:10};
+function guUI(){$('gu').checked=GU.on;$('guBox').style.display=GU.on?'':'none';
+ $('guW').checked=GU.onW;$('guI').checked=GU.onI;$('guT').checked=GU.onT;
+ $('guWR').style.display=GU.onW?'':'none';$('guIR').style.display=GU.onI?'':'none';$('guTR').style.display=GU.onT?'':'none';
+ $('GuW').value=GU.wRng;$('vGuW').textContent='±'+GU.wRng+' km/sa';
+ $('GuI').value=GU.iRng;$('vGuI').textContent='±'+GU.iRng+'%';
+ $('GuT').value=GU.tRng;$('vGuT').textContent='±'+fmt(GU.tRng)+' °C';
+ $('Gs').value=GU.sec;$('vGs').textContent=GU.sec+' sn'}
+function guNext(){let L;do{L=rnd()}while(Math.abs(L-GU.lv)<.32);GU.lv=L;GU.dur=GU.left=GU.sec;
+ GU.dw=GU.onW?(L*2-1)*GU.wRng:0;
+ const li=clamp(L+(rnd()-.5)*.45,0,1);GU.di=GU.onI?(li*2-1)*(GU.iRng/100):0;
+ const lt=rnd();GU.dT=GU.onT?(lt*2-1)*GU.tRng:0;
+ GU.name=L>.78?'Sert dalga':L>.55?'Artıyor':L>.35?'Orta':L>.15?'Azalıyor':'Sakin'}
+function guTick(dt){if(!GU.on){GU.dw=GU.di=GU.dT=0;return}GU.left-=dt;if(GU.left<=0)guNext();
+ const h=$('guH');if(h&&(st.t*4|0)!==GU.ui){GU.ui=st.t*4|0;const parts=[];
+  if(GU.onW)parts.push('rüzgâr '+Math.round(Math.abs(st.wind*st.gust))+' km/sa');
+  if(GU.onI)parts.push('yağış %'+Math.round(st.I*100));
+  if(GU.onT)parts.push('sıcaklık '+fmt(st.liveT)+' °C');
+  h.textContent=(parts.length?parts.join(' · '):'Değişecek parametre seç')+' · '+Math.ceil(GU.left)+' sn'}}
+{$('gu').onchange=e=>{GU.on=e.target.checked;GU.left=0;guUI();if(!GU.on)$('guH').textContent=''};
+ $('guW').onchange=e=>{GU.onW=e.target.checked;GU.left=0;guUI()};
+ $('guI').onchange=e=>{GU.onI=e.target.checked;GU.left=0;guUI()};
+ $('guT').onchange=e=>{GU.onT=e.target.checked;GU.left=0;guUI()};
+ $('GuW').oninput=e=>{GU.wRng=+e.target.value;guUI()};
+ $('GuI').oninput=e=>{GU.iRng=+e.target.value;guUI()};
+ $('GuT').oninput=e=>{GU.tRng=+e.target.value;guUI()};
  try{const v=+localStorage.getItem('karGuSec');if(v>=5&&v<=60)GU.sec=v}catch(_){}
- const gs=$('Gs'),sv=()=>{$('vGs').textContent=GU.sec+' sn'};gs.value=GU.sec;sv();
- gs.oninput=e=>{GU.sec=+e.target.value;if(GU.left>GU.sec)GU.left=GU.sec;sv();try{localStorage.setItem('karGuSec',GU.sec)}catch(_){}}}
+ $('Gs').oninput=e=>{GU.sec=+e.target.value;if(GU.left>GU.sec)GU.left=GU.sec;guUI();try{localStorage.setItem('karGuSec',GU.sec)}catch(_){}};
+ guUI()}
 function update(dt){
  st.t+=dt;const dtH=dt*P.speed/3600;if(!P.lock)st.clock=(st.clock+dt*P.speed/60)%1440;
- guTick(dt);{const g=GU.on,bw=g?(P.wind<0?-1:1)*Math.max(Math.abs(P.wind),12):P.wind;
- st.I+=(clamp(P.I*(g?GU.i:1),0,1)-st.I)*(1-Math.exp(-dt/(g?1.4:2)));st.wind+=(bw*S.windK*(g?GU.w:1)-st.wind)*(1-Math.exp(-dt/(g?1.1:1.5)))}
+ guTick(dt);{const g=GU.on;
+  const tgI=clamp(P.I+(g&&GU.onI?GU.di:0),0,1);
+  const tgW=clamp(P.wind+(g&&GU.onW?GU.dw:0),-60,60)*S.windK;
+  const tgT=clamp(P.T+(g&&GU.onT?GU.dT:0),-25,25);
+  st.I+=(tgI-st.I)*(1-Math.exp(-dt/(g?1.4:2)));
+  st.wind+=(tgW-st.wind)*(1-Math.exp(-dt/(g?1.1:1.5)));
+  st.liveT+=(tgT-st.liveT)*(1-Math.exp(-dt/(g&&GU.onT?2.2:.35)))}
  sunCalc(st.clock/60);st.day=sst(-.06,.12,st.sunY);st.night=1-st.day;st.on=sst(.3,.65,st.night);
- st.oT+=(P.T-st.oT)*(1-Math.exp(-dtH/.25));st.gT+=(P.T+st.day*.8*(1-st.cov*.7)-st.gT)*(1-Math.exp(-dtH/.35));
+ st.oT+=(st.liveT-st.oT)*(1-Math.exp(-dtH/.25));st.gT+=(st.liveT+st.day*.8*(1-st.cov*.7)-st.gT)*(1-Math.exp(-dtH/.35));
  st.WE=Math.pow(st.I,1.3)*6;
  const T=airAt(camera.position.y);st.Tcam=T;st.rainF=rainFrac(T);st.ratio=ratioAt(T);st.snowCmH=snowAt(T);
  st.size=T<-10?.012:T<-2?.012+(T+10)/8*.008:.022+clamp((T+2)/3,0,1)*.02;st.fall=(.85+.45*clamp((T+4)/5,0,1));
  const tu=P.turb/100;st.gust=Math.max(.1,1+tu*(.55*Math.sin(st.t*.31)+.35*Math.sin(st.t*.97+1.3)+.25*Math.sin(st.t*2.3+.4)));
  swayTick(dt);const wms=st.wind/3.6*st.gust;st.wx+=wms*dt;st.wz+=wms*.25*Math.sin(st.t*.13)*dt;st.fallOff+=st.fall*dt;st.fallR+=7*dt;
  st.vis=st.I<.01?10000:10000/(1+30*Math.pow(st.I,1.5)*(st.rainF>.9?.2:1)*(1+Math.min(Math.abs(st.wind),60)/150));st.vis=Math.min(st.vis,10000*Math.pow(.011,P.fog/100));
- const rf0=rainFrac(P.T);st.accS=snowAt(P.T)*stick(st.gT);st.meltS=meltAt(st.gT,rf0);
- const wt=(rf0>0&&st.I>.05)?1:st.meltS>.05?.85:(S===street?st.roadT:st.gT)>.3?.4:0;st.wet+=(wt-st.wet)*(1-Math.exp(-dtH/(wt>st.wet?.3:3)));
+ const gTcam=st.gT+(T-st.liveT),rfC=rainFrac(T);st.accS=snowAt(T)*stick(gTcam);st.meltS=meltAt(gTcam,rfC);
+ const wt=(rfC>0&&st.I>.05)?1:st.meltS>.05?.85:(S===street?st.roadT:gTcam)>.3?.4:0;st.wet+=(wt-st.wet)*(1-Math.exp(-dtH/(wt>st.wet?.3:3)));
  const set=.03*dtH,aw=Math.abs(st.wind),scour=aw>25&&st.oT<-2?.15*(aw-25)/25*dtH:0;
  const B=S.band;for(let i=0;i<8;i++){const Ta=airAt(S.bandY[0]+i*S.bandY[1],st.oT),rf=rainFrac(Ta);B[i]=clamp(B[i]+(snowAt(Ta)*stick(Ta)-meltAt(Ta,rf)*1.1)*dtH-B[i]*(set+scour),0,60)}
  st.objD=B[0];
@@ -1387,7 +1422,7 @@ addEventListener('keydown',e=>{const tg=e.target.tagName;if(tg==='TEXTAREA'||(tg
  if(e.code==='KeyY'&&!e.repeat){walkToggle();return}
  if(WK.on&&e.code==='KeyE'&&!e.repeat){e.preventDefault();sitToggle();return}
  if(WK.on&&WKEYS.has(e.code)){e.preventDefault();WK.keys[e.code]=true;if(e.code==='Space'&&!e.repeat)WK.jump=true;if(e.code.startsWith('Shift'))WK.run=true;return}
- if(tg==='INPUT'&&e.target.type==='range')return;if(e.code==='Space'){e.preventDefault();$('pause').click()}else if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();P.T=clamp(P.T+(e.key==='ArrowUp'?.5:-.5),-25,10);setUI()}else if(e.key>='1'&&e.key<='5'&&e.target.tagName!=='INPUT'){$('scn').children[+e.key-1]?.click()}});
+ if(tg==='INPUT'&&e.target.type==='range')return;if(e.code==='Space'){e.preventDefault();$('pause').click()}else if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();P.T=clamp(P.T+(e.key==='ArrowUp'?.5:-.5),-25,25);setUI()}else if(e.key>='1'&&e.key<='5'&&e.target.tagName!=='INPUT'){$('scn').children[+e.key-1]?.click()}});
 
 /* ---------- sound engine ---------- */
 const SND=[['xmas','Yılbaşı müziği (yılbaşı modunda)',50],['wind','Rüzgâr',70],['blow','Tipi ve savrulan kar',70],['rain','Yağmur',70],['steps','Ayak sesleri',80],['city','Şehir uğultusu',60],['cars','Arabalar',60],['trees','Ağaç hışırtısı, gıcırtı, dal karı',60],['birds','Kuşlar (gündüz)',55],['night','Gece sesleri (baykuş, köpek)',60],['ice','Göl buzu çatırtısı',70],['fire','Kulübede şömine',70],['lift','Telesiyej',55],['drip','Damlama ve erime',60],['rev','Yankı ve yansıma',55]];
@@ -1937,8 +1972,8 @@ function hud(){const inR=inCabin(camera.position)&&CAB.roomT!==null,T=inR?CAB.ro
  if(!hrDrag)$('Hr').value=(st.clock/60).toFixed(2);$('vH').textContent=hm;
  const V=inR?0:Math.abs(st.wind),fl=T<=10&&V>4.8?13.12+.6215*T-11.37*V**.16+.3965*T*V**.16:T;
  const set=(id,v,c)=>{const e=$(id);e.textContent=v;e.className=c||''};
- set('sD',fmt(S.depA)+' cm');set('sR',fmt(S.depB)+' cm'+(S===street&&P.salt?' · tuzlu':''));const sl=S.refAlt+(P.T-.5)/S.lapse;set('sH',alt.toLocaleString('tr-TR')+' m');set('sL',sl>8800?'yok, her yer kar':sl<-200?'yok, her yer yağmur':Math.round(sl/10)*10+' m',sl<alt?'hot':'cold');set('sA',fmt(st.accS,2)+' cm/sa','cold');set('sM',fmt(st.meltS,2)+' cm/sa',st.meltS>0?'hot':'');
- set('sG',fmt(st.gT)+' °C',st.gT>0?'hot':'cold');set('sF',fmt(fl)+' °C');set('sV',st.vis>=9999?'10+ km':st.vis>=1000?fmt(st.vis/1000)+' km':Math.round(st.vis/10)*10+' m');set('sQ',st.rainF>=.95||st.I<.02?'–':Math.round(st.ratio)+' : 1');
+ set('sD',fmt(S.depA)+' cm');set('sR',fmt(S.depB)+' cm'+(S===street&&P.salt?' · tuzlu':''));const sl=S.refAlt+(st.liveT-.5)/S.lapse;set('sH',alt.toLocaleString('tr-TR')+' m');set('sL',sl>8800?'yok, her yer kar':sl<-200?'yok, her yer yağmur':Math.round(sl/10)*10+' m',sl<alt?'hot':'cold');set('sA',fmt(st.accS,2)+' cm/sa','cold');set('sM',fmt(st.meltS,2)+' cm/sa',st.meltS>0?'hot':'');
+ const gTcam=st.gT+(T-st.liveT);set('sG',fmt(gTcam)+' °C',gTcam>0?'hot':'cold');set('sF',fmt(fl)+' °C');set('sV',st.vis>=9999?'10+ km':st.vis>=1000?fmt(st.vis/1000)+' km':Math.round(st.vis/10)*10+' m');set('sQ',st.rainF>=.95||st.I<.02?'–':Math.round(st.ratio)+' : 1');
  drawChart()}
 function drawChart(){const c=$('ch'),w=c.clientWidth,h=c.clientHeight;if(!w)return;const d=Math.min(devicePixelRatio||1,2);if(c.width!==Math.round(w*d)){c.width=Math.round(w*d);c.height=Math.round(h*d)}const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h);
  const a=st.hist,mx=Math.max(10,...a)*1.15;g.strokeStyle='rgba(255,255,255,.1)';g.lineWidth=1;g.beginPath();for(let k=1;k<3;k++){g.moveTo(0,h*k/3);g.lineTo(w,h*k/3)}g.stroke();
@@ -2297,7 +2332,7 @@ if(DRV.on)DRV.update(dt);else if(WK.on)walkUpdate(dt);else{
 $('ver').textContent='v'+APP_VER;
 function saveState(){
  const d={v:APP_VER,P:{T:P.T,I:P.I,wind:P.wind,turb:P.turb,speed:P.speed,salt:P.salt,lock:P.lock,cloud:P.cloud,cov:P.cov,rays:P.rays,fog:P.fog,cspd:P.cspd},
-  clock:st.clock,gu:{on:GU.on,sec:GU.sec},xm:{on:XM.on,style:XM.style,anim:XM.anim},
+  clock:st.clock,gu:{on:GU.on,sec:GU.sec,onW:GU.onW,onI:GU.onI,onT:GU.onT,wRng:GU.wRng,iRng:GU.iRng,tRng:GU.tRng},xm:{on:XM.on,style:XM.style,anim:XM.anim},
   cab:{cand:CAB.cand,spot:{on:CAB.spot.on,I:CAB.spot.I,ang:CAB.spot.ang,hex:CAB.spot.hex}},
   hq:HQ,fps:fpsCap,vol:+$('V').value,sc:Math.max(0,SCENES.indexOf(S)),
   cam:{p:camera.position.toArray(),t:controls.target.toArray()}};
@@ -2311,7 +2346,8 @@ function loadState(){
  if(d.P){for(const k of['T','I','wind','turb','speed','salt','lock','cloud','cov','rays','fog','cspd'])if(d.P[k]!==undefined)P[k]=d.P[k]}
  $('salt').checked=!!P.salt;$('lock').checked=!!P.lock;
  if(typeof d.clock==='number')st.clock=clamp(d.clock,0,1439.9);
- if(d.gu){GU.on=!!d.gu.on;$('gu').checked=GU.on;if(typeof d.gu.sec==='number'){GU.sec=clamp(d.gu.sec,5,60);$('Gs').value=GU.sec;$('vGs').textContent=GU.sec+' sn'}GU.left=0}
+ if(d.gu){GU.on=!!d.gu.on;if(typeof d.gu.sec==='number')GU.sec=clamp(d.gu.sec,5,60);if(typeof d.gu.onW==='boolean')GU.onW=d.gu.onW;if(typeof d.gu.onI==='boolean')GU.onI=d.gu.onI;if(typeof d.gu.onT==='boolean')GU.onT=d.gu.onT;if(typeof d.gu.wRng==='number')GU.wRng=clamp(d.gu.wRng,5,60);if(typeof d.gu.iRng==='number')GU.iRng=clamp(d.gu.iRng,10,100);if(typeof d.gu.tRng==='number')GU.tRng=clamp(d.gu.tRng,1,15);GU.left=0;guUI()}
+ st.liveT=P.T;st.oT=P.T;st.gT=P.T;
  if(d.xm){XM.on=!!d.xm.on;if(typeof d.xm.style==='number')XM.style=d.xm.style;if(typeof d.xm.anim==='number')XM.anim=d.xm.anim}
  if(d.cab){if(typeof d.cab.cand==='boolean')CAB.cand=d.cab.cand;if(d.cab.spot)Object.assign(CAB.spot,d.cab.spot);cabUI()}
  if(typeof d.hq==='boolean'&&d.hq!==HQ){HQ=d.hq;PR=HQ?Math.min(devicePixelRatio||1,1.5):1;renderer.setPixelRatio(PR);bloom.enabled=HQ;$('qual').textContent='Kalite: '+(HQ?'yüksek':'hızlı')}
