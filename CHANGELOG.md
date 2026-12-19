@@ -1,5 +1,9 @@
 # Değişiklik Günlüğü (CHANGELOG)
 
+## v1.24 — 2026-12-19
+- **Ayarları Kaydet / Sıfırla düğmesi:** Ayarlar panelinin üstüne **Kaydet** düğmesi eklendi. Basıldığında tüm hava, bulut, saat, yılbaşı, kulübe, kalite, FPS sınırı, ses seviyesi ayarları ile aktif sahne ve kamera açısı tarayıcıya (`localStorage`) kaydedilir; sayfa yeniden açıldığında kaldığınız yerden devam edilir.
+- Kayıtlı ayar varken **Sıfırla** düğmesi görünür ve tek tıkla varsayılan ayarlara dönülmesini sağlar.
+
 ## v1.23 — 2026-12-19
 - **Anlık FPS ve kare süresi sayacı:** Sağ üstteki HUD paneline 400 ms aralıkla güncellenen canlı `FPS · ms` göstergesi eklendi (50+ FPS yeşil, 30–49 FPS sarı, 30 altı kırmızı renk kodlu). Sekme değişimlerinde sıfırlanır ve `U` / HUD gizleme ayarıyla uyumlu çalışır.
 

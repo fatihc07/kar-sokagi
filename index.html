@@ -122,6 +122,7 @@ body.walking #c{cursor:crosshair}
  <div class="in">
   <h1>Kar Sokağı <span id="ver" title="Sürüm (değişiklikler CHANGELOG.md dosyasında)"></span></h1>
   <p class="sub">Üstteki düğmelerle sahne değiştir. Dağda yükseldikçe hava soğur: kar zirvede birikir, vadide erir. Sahneyi sürükleyerek etrafında dön.</p>
+  <div class="row"><button id="saveCfg" title="Tüm panel ayarlarını, sahneyi, saati ve kamerayı kaydet">Kaydet</button><button id="resetCfg" style="display:none" title="Kayıtlı ayarları sil ve varsayılana dön">Sıfırla</button></div>
   <h2>Hava</h2>
   <label class="rg"><span><i id="lT">Hava sıcaklığı</i> <b id="vT"></b></span><input type="range" id="T" min="-25" max="10" step="0.5"></label>
   <label class="rg"><span>Yağış yoğunluğu <b id="vI"></b></span><input type="range" id="I" min="0" max="100" step="1"></label>
@@ -190,7 +191,7 @@ body.walking #c{cursor:crosshair}
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three';
-const APP_VER='1.23';// keep in step with CHANGELOG.md
+const APP_VER='1.24';// keep in step with CHANGELOG.md
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {Pass,FullScreenQuad} from 'three/addons/postprocessing/Pass.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -2294,7 +2295,36 @@ if(DRV.on)DRV.update(dt);else if(WK.on)walkUpdate(dt);else{
  updAudio();st.ui+=dt;if(st.ui>.2){st.ui=0;hud()}}
 {const gs=new Set(SCENES.map(q=>q.group));[...scene.children].forEach(o=>{if(o.isMesh&&o!==sky&&!gs.has(o))street.group.attach(o)})}
 $('ver').textContent='v'+APP_VER;
-setUI();resize();setScene(0);hud();
+function saveState(){
+ const d={v:APP_VER,P:{T:P.T,I:P.I,wind:P.wind,turb:P.turb,speed:P.speed,salt:P.salt,lock:P.lock,cloud:P.cloud,cov:P.cov,rays:P.rays,fog:P.fog,cspd:P.cspd},
+  clock:st.clock,gu:{on:GU.on,sec:GU.sec},xm:{on:XM.on,style:XM.style,anim:XM.anim},
+  cab:{cand:CAB.cand,spot:{on:CAB.spot.on,I:CAB.spot.I,ang:CAB.spot.ang,hex:CAB.spot.hex}},
+  hq:HQ,fps:fpsCap,vol:+$('V').value,sc:Math.max(0,SCENES.indexOf(S)),
+  cam:{p:camera.position.toArray(),t:controls.target.toArray()}};
+ try{localStorage.setItem('karSave',JSON.stringify(d));localStorage.setItem('karFps',String(fpsCap))}catch(_){}
+ const b=$('saveCfg');b.textContent='Kaydedildi ✓';b.classList.add('on');$('resetCfg').style.display='';
+ clearTimeout(saveState.tm);saveState.tm=setTimeout(()=>{b.textContent='Kaydet';b.classList.remove('on')},2200)}
+function loadState(){
+ let d=null;try{d=JSON.parse(localStorage.getItem('karSave')||'null')}catch(_){}
+ if(!d){setUI();resize();setScene(0);hud();return}
+ $('resetCfg').style.display='';
+ if(d.P){for(const k of['T','I','wind','turb','speed','salt','lock','cloud','cov','rays','fog','cspd'])if(d.P[k]!==undefined)P[k]=d.P[k]}
+ $('salt').checked=!!P.salt;$('lock').checked=!!P.lock;
+ if(typeof d.clock==='number')st.clock=clamp(d.clock,0,1439.9);
+ if(d.gu){GU.on=!!d.gu.on;$('gu').checked=GU.on;if(typeof d.gu.sec==='number'){GU.sec=clamp(d.gu.sec,5,60);$('Gs').value=GU.sec;$('vGs').textContent=GU.sec+' sn'}GU.left=0}
+ if(d.xm){XM.on=!!d.xm.on;if(typeof d.xm.style==='number')XM.style=d.xm.style;if(typeof d.xm.anim==='number')XM.anim=d.xm.anim}
+ if(d.cab){if(typeof d.cab.cand==='boolean')CAB.cand=d.cab.cand;if(d.cab.spot)Object.assign(CAB.spot,d.cab.spot);cabUI()}
+ if(typeof d.hq==='boolean'&&d.hq!==HQ){HQ=d.hq;PR=HQ?Math.min(devicePixelRatio||1,1.5):1;renderer.setPixelRatio(PR);bloom.enabled=HQ;$('qual').textContent='Kalite: '+(HQ?'yüksek':'hızlı')}
+ if(FPS_OPTS.includes(d.fps)){fpsCap=d.fps;fpsUI()}
+ if(typeof d.vol==='number'){$('V').value=clamp(d.vol,0,100);$('vV').textContent=$('V').value+'%';A.vol=+$('V').value/100}
+ setUI();resize();
+ const si=typeof d.sc==='number'&&d.sc>=0&&d.sc<SCENES.length?d.sc:0;
+ setScene(si);
+ if(d.cam&&Array.isArray(d.cam.p)&&Array.isArray(d.cam.t)){camera.position.fromArray(d.cam.p);controls.target.fromArray(d.cam.t);controls.update()}
+ xmSync();hud()}
+$('saveCfg').onclick=saveState;
+$('resetCfg').onclick=()=>{try{localStorage.removeItem('karSave')}catch(_){}location.reload()};
+loadState();
 window.__ok=true;window.__dbg={gz:()=>GZS,SEATS,XS,DRV,GLS,glassPass,parked,movers,fsMake,fsGet,footstep,CAB,inCabin,st,P,depth,SCENES,setScene,cc,CU,world,renderer,compMat,cloudMat,scene,camera,THREE,bloom,skyMat,controls,TL,goCam,WK,A,walkEnter,walkExit,groundAt,footstep,owl,dog,crow,tit,iceSing,creak,thump,drip,clank,pecker};$('load').classList.add('gone');
 requestAnimationFrame(frame);
 }
