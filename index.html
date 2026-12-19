@@ -65,6 +65,8 @@ button.on{background:var(--acc);color:#0b1626;border-color:transparent}
 #hT{font-size:52px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
 #hC{font-size:16px;font-weight:700;margin-top:6px}
 #hK,#hA{font-size:14px;color:#d5dce8;margin-top:2px;font-variant-numeric:tabular-nums}
+#hFps{display:inline-block;margin-top:6px;padding:2px 8px;border-radius:8px;background:var(--panel);border:1px solid var(--line);font-size:12.5px;font-weight:700;font-variant-numeric:tabular-nums;color:#8ef0b0;text-shadow:none}
+#hFps.mid{color:#ffd27a}#hFps.low{color:#ff847c}
 .rg i{font-style:normal}
 #scn{position:fixed;top:14px;left:calc(50% + 168px);transform:translateX(-50%);display:flex;gap:4px;padding:5px;background:var(--panel);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:14px;z-index:3;max-width:calc(100vw - 380px);overflow-x:auto;scrollbar-width:none}
 #scn button{white-space:nowrap;border:0;background:transparent;flex:0 0 auto}#scn button:hover{background:rgba(255,255,255,.1)}#scn button.on{background:var(--acc);color:#0b1626}
@@ -98,7 +100,7 @@ body.walking #c{cursor:crosshair}
 </head>
 <body>
 <div id="load">3B sokak hazırlanıyor…</div>
-<div id="hud"><div id="hT">−4,0°</div><div id="hC">Kar</div><div id="hK">14:30</div><div id="hA"></div></div>
+<div id="hud"><div id="hT">−4,0°</div><div id="hC">Kar</div><div id="hK">14:30</div><div id="hA"></div><div id="hFps">– FPS</div></div>
 <nav id="scn" aria-label="Sahneler"></nav>
 <div id="wk" class="gone"><div id="xh"></div><div class="wkh"><button id="wkhX" aria-label="Bilgi panelini kapat" title="Kapat (H ile geri aç)">×</button><span class="dk">W A S D yürü · Shift koş · Boşluk zıpla · E otur · Fareyle bak · Esc imleci bırakır · H ipucunu gizler · U tüm paneller · F tam ekran · Y ya da sağ tık çıkar</span><span class="mb">Sol taraf: yürü · Sağ taraf: bak</span><span class="ul">Bakmak için sahneye tıkla</span></div><div id="wkTip" class="gone"></div><div class="wkb"><button id="wkSit" class="gone">Otur (E)</button><button id="wkRun">Koş</button><button id="wkJump">Zıpla</button><button id="wkExit">Çık</button></div></div>
 <div id="drv" class="gone"><div id="dMsg" class="gone"></div><div id="dSeatP" class="gone"><b>Koltuk ayarı</b><label class="rg"><span>İleri / geri <b id="vSF"></b></span><input type="range" id="seatF" min="-25" max="40" step="1"></label><label class="rg"><span>Yukarı / aşağı <b id="vSU"></b></span><input type="range" id="seatU" min="-10" max="10" step="1"></label><span class="hint">Kaydırıcıyı fareyle sürükle ya da klavyeden: I ileri · O geri · R yukarı · V aşağı. K paneli kapatır.</span></div><div class="dsp"><b id="dSpd">0</b><small>km/sa</small><span id="dGear">D</span><span id="dSurf"></span></div><div class="wkh"><span class="dk">W gaz · S fren/geri · A D direksiyon · Boşluk el freni · Q silecek · X ısıtma · L far · H korna · K koltuk · C kamera · E in · Fareyle bak</span></div><div class="wkb"><button id="dWip">Silecek (Q)</button><button id="dHeat">Isıtma (X)</button><button id="dLight">Farlar (L)</button><button id="dSeat">Koltuk (K)</button><button id="dCam">Dış kamera (C)</button><button id="dExit">İn (E)</button></div></div>
@@ -188,7 +190,7 @@ body.walking #c{cursor:crosshair}
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three';
-const APP_VER='1.22';// keep in step with CHANGELOG.md
+const APP_VER='1.23';// keep in step with CHANGELOG.md
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {Pass,FullScreenQuad} from 'three/addons/postprocessing/Pass.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -2277,9 +2279,12 @@ function gShift(ns){const r=Math.round((ns-GZS)/GS),d0=depth.slice(),p0=press.sl
   gpos[k*3+2]=GZ0+j*GS+ns;shel[k]=ns===0?shel0[k]:1}}
  GZS=ns;SU.uGridZ.value=GZ0+GZS+1;SU.uGridZ2.value=GZ1+GZS-1;ggeo.attributes.position.needsUpdate=true;ggeo.computeBoundingSphere();gDirty=true}
 
-let lastF=0;document.addEventListener('visibilitychange',()=>{if(!document.hidden){clock.getDelta();lastF=0}});
+let lastF=0,fpsT0=0,fpsN=0;const hFps=$('hFps');
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){clock.getDelta();lastF=0;fpsT0=0;fpsN=0}});
 function frame(now){requestAnimationFrame(frame);if(document.hidden)return;
- if(fpsCap>0&&lastF&&(now-lastF)<(1000/fpsCap-1.5))return;lastF=now||performance.now();
+ const tNow=now||performance.now();
+ if(fpsCap>0&&lastF&&(tNow-lastF)<(1000/fpsCap-1.5))return;lastF=tNow;
+ if(!fpsT0)fpsT0=tNow;fpsN++;if(tNow-fpsT0>=400){const f=Math.round(fpsN*1000/(tNow-fpsT0)),ms=((tNow-fpsT0)/fpsN).toFixed(1).replace('.',',');hFps.textContent=f+' FPS · '+ms+' ms';hFps.className=f<30?'low':f<50?'mid':'';fpsT0=tNow;fpsN=0}
  const dt=Math.min(.05,clock.getDelta());if(!P.paused)update(dt);
 if(DRV.on)DRV.update(dt);else if(WK.on)walkUpdate(dt);else{
  if(camAnim){camAnim.k=Math.min(1,camAnim.k+dt*.6);const e=camAnim.k*camAnim.k*(3-2*camAnim.k);camera.position.lerpVectors(camAnim.p0,camAnim.p1,e);controls.target.lerpVectors(camAnim.t0,camAnim.t1,e);if(camAnim.k>=1)camAnim=null}
